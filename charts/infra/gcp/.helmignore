@@ -1,0 +1,4 @@
+.schema.yaml
+README.md.gotmpl
+ci/
+tests/

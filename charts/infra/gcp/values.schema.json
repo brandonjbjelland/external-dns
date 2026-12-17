@@ -1,0 +1,68 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "global": {
+      "description": "Global values shared between all subcharts",
+      "$comment": "Added automatically by 'helm schema' to allow this chart to be used as a Helm dependency, as this schema would otherwise not allow Helm's special 'global' values key.",
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "googleServiceAccount": {
+      "type": "object",
+      "properties": {
+        "email": {
+          "description": "Existing Google service account email for impersonation. Empty selects direct federation.",
+          "type": "string",
+          "pattern": "^([a-z][a-z0-9-]{4,28}[a-z0-9]@[a-z][a-z0-9-]{4,28}[a-z0-9]\\.iam\\.gserviceaccount\\.com)?$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "projectId": {
+      "description": "Google Cloud project ID that contains the managed zones.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{4,28}[a-z0-9]$"
+    },
+    "workloadIdentity": {
+      "type": "object",
+      "properties": {
+        "namespace": {
+          "description": "Namespace of the Kubernetes service account used by ExternalDNS.",
+          "type": "string",
+          "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$"
+        },
+        "projectId": {
+          "description": "Project ID of the GKE workload identity pool.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{4,28}[a-z0-9]$"
+        },
+        "projectNumber": {
+          "description": "String project number of the GKE workload identity pool. Required for direct federation.",
+          "type": "string",
+          "pattern": "^[0-9]*$"
+        },
+        "serviceAccountName": {
+          "description": "Name of the Kubernetes service account used by ExternalDNS.",
+          "type": "string",
+          "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$",
+          "maxLength": 253
+        }
+      },
+      "additionalProperties": false
+    },
+    "zones": {
+      "description": "Names of existing Cloud DNS managed zones in projectId.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$"
+      }
+    }
+  },
+  "additionalProperties": false
+}

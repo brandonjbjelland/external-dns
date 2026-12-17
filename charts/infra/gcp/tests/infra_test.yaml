@@ -1,0 +1,138 @@
+suite: only Config Connector resources
+excludeTemplates:
+  - NOTES.txt
+  - iampolicymember-workload-identity.yaml
+values:
+  - ../ci/ci-values.yaml
+tests:
+  - it: renders only Config Connector resources with direct federation
+    asserts:
+      - matchRegex:
+          path: apiVersion
+          pattern: '^[a-z0-9-]+\.cnrm\.cloud\.google\.com/v[0-9]+((alpha|beta)[0-9]+)?$'
+---
+suite: only Config Connector resources with impersonation
+excludeTemplates:
+  - NOTES.txt
+values:
+  - ../ci/ci-values.yaml
+set:
+  googleServiceAccount.email: external-dns@iam-example.iam.gserviceaccount.com
+tests:
+  - it: renders only Config Connector resources
+    asserts:
+      - matchRegex:
+          path: apiVersion
+          pattern: '^[a-z0-9-]+\.cnrm\.cloud\.google\.com/v[0-9]+((alpha|beta)[0-9]+)?$'
+---
+suite: DNS permissions
+values:
+  - ../ci/ci-values.yaml
+tests:
+  - it: grants only zone discovery on the project
+    templates:
+      - iamcustomrole-discovery.yaml
+      - iampolicymember-discovery.yaml
+    asserts:
+      - equal:
+          path: spec.permissions
+          value: [dns.managedZones.list]
+        template: iamcustomrole-discovery.yaml
+      - equal:
+          path: spec.resourceRef
+          value:
+            kind: Project
+            external: projects/dns-example
+        template: iampolicymember-discovery.yaml
+  - it: grants record changes on the two existing zones
+    templates:
+      - iampolicymember-zone.yaml
+      - iamcustomrole-records.yaml
+    asserts:
+      - equal:
+          path: spec.permissions
+          value:
+            - dns.changes.create
+            - dns.resourceRecordSets.create
+            - dns.resourceRecordSets.delete
+            - dns.resourceRecordSets.list
+            - dns.resourceRecordSets.update
+        template: iamcustomrole-records.yaml
+      - hasDocuments:
+          count: 2
+        template: iampolicymember-zone.yaml
+      - equal:
+          path: spec.resourceRef
+          value:
+            kind: DNSManagedZone
+            external: projects/dns-example/managedZones/example-com
+        template: iampolicymember-zone.yaml
+        documentIndex: 0
+      - equal:
+          path: spec.resourceRef.external
+          value: projects/dns-example/managedZones/example-net
+        template: iampolicymember-zone.yaml
+        documentIndex: 1
+  - it: grants access directly to the Kubernetes identity by default
+    templates:
+      - iampolicymember-zone.yaml
+      - iampolicymember-workload-identity.yaml
+    asserts:
+      - equal:
+          path: spec.member
+          value: principal://iam.googleapis.com/projects/123456789012/locations/global/workloadIdentityPools/gke-example.svc.id.goog/subject/ns/external-dns/sa/external-dns
+        template: iampolicymember-zone.yaml
+      - hasDocuments:
+          count: 0
+        template: iampolicymember-workload-identity.yaml
+  - it: uses the Google account and permits only the named Kubernetes account to impersonate it
+    set:
+      googleServiceAccount.email: external-dns@iam-example.iam.gserviceaccount.com
+    templates:
+      - iampolicymember-zone.yaml
+      - iampolicymember-workload-identity.yaml
+    asserts:
+      - equal:
+          path: spec.member
+          value: serviceAccount:external-dns@iam-example.iam.gserviceaccount.com
+        template: iampolicymember-zone.yaml
+      - equal:
+          path: spec
+          value:
+            member: serviceAccount:gke-example.svc.id.goog[external-dns/external-dns]
+            role: roles/iam.workloadIdentityUser
+            resourceRef:
+              kind: IAMServiceAccount
+              external: projects/iam-example/serviceAccounts/external-dns@iam-example.iam.gserviceaccount.com
+        template: iampolicymember-workload-identity.yaml
+  - it: rejects an empty zone list
+    set:
+      zones: []
+    asserts:
+      - failedTemplate:
+          errorPattern: "zones.*(minItems|at least 1)"
+  - it: requires a workload identity pool project number for direct federation
+    set:
+      workloadIdentity.projectNumber: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: "workloadIdentity.projectNumber is required for direct federation"
+---
+suite: ExternalDNS installation notes
+templates:
+  - NOTES.txt
+values:
+  - ../ci/ci-values.yaml
+tests:
+  - it: tells users to start Config Connector first and remove the annotation in direct mode
+    asserts:
+      - matchRegexRaw:
+          pattern: 'Config Connector must be running before installing'
+      - notMatchRegexRaw:
+          pattern: 'iam\.gke\.io/gcp-service-account:'
+  - it: prints the service account annotation for impersonation
+    set:
+      googleServiceAccount.email: external-dns@iam-example.iam.gserviceaccount.com
+    asserts:
+      - matchRegexRaw:
+          pattern: 'iam\.gke\.io/gcp-service-account: "external-dns@iam-example\.iam\.gserviceaccount\.com"'

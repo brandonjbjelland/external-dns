@@ -1,0 +1,17 @@
+{{- with .Values.workloadIdentity }}
+{{- if $.Values.googleServiceAccount.email }}
+{{- $member := printf "serviceAccount:%s.svc.id.goog[%s/%s]" .projectId .namespace .serviceAccountName }}
+{{- $accountProject := $.Values.googleServiceAccount.email | splitList "@" | last | trimSuffix ".iam.gserviceaccount.com" }}
+apiVersion: iam.cnrm.cloud.google.com/v1beta1
+kind: IAMPolicyMember
+metadata:
+  name: {{ $.Release.Name }}-workload-identity-{{ printf "%s/%s" $.Values.googleServiceAccount.email $member | sha256sum | trunc 16 }}
+  labels: {{- include "external-dns-gcp-infra.labels" $ | nindent 4 }}
+spec:
+  member: {{ $member | quote }}
+  role: roles/iam.workloadIdentityUser
+  resourceRef:
+    kind: IAMServiceAccount
+    external: {{ printf "projects/%s/serviceAccounts/%s" $accountProject $.Values.googleServiceAccount.email | quote }}
+{{- end }}
+{{- end }}
