@@ -1,0 +1,18 @@
+{{- $identity := .Values.workloadIdentity }}
+{{- $member := printf "serviceAccount:%s" $.Values.googleServiceAccount.email }}
+{{- if not $.Values.googleServiceAccount.email }}
+{{- $number := required "workloadIdentity.projectNumber is required for direct federation" $identity.projectNumber }}
+{{- $member = printf "principal://iam.googleapis.com/projects/%s/locations/global/workloadIdentityPools/%s.svc.id.goog/subject/ns/%s/sa/%s" $number $identity.projectId $identity.namespace $identity.serviceAccountName }}
+{{- end }}
+{{- $role := printf "projects/%s/roles/%s_discovery" .Values.projectId (include "external-dns-gcp-infra.roleID" .) }}
+apiVersion: iam.cnrm.cloud.google.com/v1beta1
+kind: IAMPolicyMember
+metadata:
+  name: {{ .Release.Name }}-discovery-{{ printf "%s/%s" $role $member | sha256sum | trunc 16 }}
+  labels: {{- include "external-dns-gcp-infra.labels" . | nindent 4 }}
+spec:
+  member: {{ $member | quote }}
+  role: {{ $role | quote }}
+  resourceRef:
+    kind: Project
+    external: {{ printf "projects/%s" .Values.projectId | quote }}

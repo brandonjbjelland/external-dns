@@ -1,0 +1,16 @@
+apiVersion: iam.cnrm.cloud.google.com/v1beta1
+kind: IAMCustomRole
+metadata:
+  name: {{ .Release.Name }}-records-{{ .Values.projectId | sha256sum | trunc 10 }}
+  labels: {{- include "external-dns-gcp-infra.labels" . | nindent 4 }}
+  annotations:
+    cnrm.cloud.google.com/project-id: {{ .Values.projectId | quote }}
+spec:
+  resourceID: {{ include "external-dns-gcp-infra.roleID" . }}_records
+  title: ExternalDNS record changes
+  permissions:
+    - dns.changes.create
+    - dns.resourceRecordSets.create
+    - dns.resourceRecordSets.delete
+    - dns.resourceRecordSets.list
+    - dns.resourceRecordSets.update

@@ -1,0 +1,7 @@
+projectId: dns-example
+zones:
+  - example-com
+  - example-net
+workloadIdentity:
+  projectId: gke-example
+  projectNumber: "123456789012"

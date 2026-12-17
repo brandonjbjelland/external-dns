@@ -1,0 +1,11 @@
+apiVersion: v2
+name: external-dns-gcp-infra
+description: Cloud DNS permissions for ExternalDNS on GKE with Config Connector.
+type: application
+version: 0.1.0
+home: https://kubernetes-sigs.github.io/external-dns/
+sources:
+  - https://github.com/kubernetes-sigs/external-dns
+maintainers:
+  - name: brandonjbjelland
+    url: https://github.com/brandonjbjelland

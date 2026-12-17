@@ -1,0 +1,28 @@
+Config Connector must be running before installing this chart. Wait for the
+IAMCustomRole and IAMPolicyMember resources to become Ready before starting
+ExternalDNS.
+
+Set these values in the main ExternalDNS chart and install it in namespace
+{{ .Values.workloadIdentity.namespace }}:
+
+provider:
+  name: google
+policy: upsert-only
+serviceAccount:
+  name: {{ .Values.workloadIdentity.serviceAccountName | quote }}
+{{- if .Values.googleServiceAccount.email }}
+  annotations:
+    iam.gke.io/gcp-service-account: {{ .Values.googleServiceAccount.email | quote }}
+{{- else }}
+  annotations: {}
+{{- end }}
+extraArgs:
+  google-project: {{ .Values.projectId | quote }}
+  zone-id-filter:
+{{- range .Values.zones }}
+    - {{ . | quote }}
+{{- end }}
+{{ if not .Values.googleServiceAccount.email }}
+For direct federation, remove any existing iam.gke.io/gcp-service-account
+annotation from the Kubernetes service account.
+{{- end }}
